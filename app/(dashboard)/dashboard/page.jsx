@@ -6,6 +6,7 @@ import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from "recharts";
+import AnimatedNumber from "../../components/motion/AnimatedNumber";
 import {
   ArrowUpRight, ArrowDownRight, ChevronRight, Minus,
   MessageSquare, CheckCircle2, Star, AlertCircle, Flame, Truck,
@@ -156,16 +157,17 @@ function fp(p) {
 // ─── PRIMITIVES ───────────────────────────────────────────────
 function Card({ children, style, glowColor, delay = 0, noAnim = false }) {
   const { T } = useTheme();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.1 });
+
   const content = (
     <motion.div
       whileHover={{
-        y: -3,
-        boxShadow: glowColor
-          ? `${T.shadowLg}, 0 0 40px ${glowColor}33`
-          : T.shadowLg,
+        y: -2,
+        boxShadow: glowColor ? `${T.shadowLg}, 0 0 40px ${glowColor}33` : T.shadowLg,
         borderColor: "rgba(201,168,76,0.3)",
       }}
-      transition={{ duration: 0.3, ease: EASE }}
+      transition={{ duration: 0.25, ease: EASE }}
       style={{
         background: T.glass,
         backdropFilter: "blur(24px) saturate(1.5)",
@@ -178,7 +180,6 @@ function Card({ children, style, glowColor, delay = 0, noAnim = false }) {
         ...style,
       }}
     >
-      {/* Top gold shine line */}
       <div style={{
         position: "absolute", top: 0, left: "10%", right: "10%", height: 1,
         background: "linear-gradient(90deg, transparent, rgba(201,168,76,0.22), transparent)",
@@ -192,9 +193,10 @@ function Card({ children, style, glowColor, delay = 0, noAnim = false }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, delay, ease: EASE }}
+      ref={ref}
+      initial={{ opacity: 0, y: 24 }}
+      animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+      transition={{ duration: 0.5, delay, ease: EASE }}
     >
       {content}
     </motion.div>
@@ -296,17 +298,19 @@ function Chip({ val }) {
 
 function PBar({ val, color, delay = 0, height = 3 }) {
   const { T } = useTheme();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.5 });
   color = color || T.violet;
   return (
-    <div style={{
+    <div ref={ref} style={{
       height, background: "rgba(255,255,255,0.04)",
       borderRadius: 99, overflow: "hidden",
       border: "1px solid rgba(255,255,255,0.04)",
     }}>
       <motion.div
         initial={{ width: 0 }}
-        animate={{ width: `${val}%` }}
-        transition={{ duration: 1.2, delay, ease: EASE }}
+        animate={isInView ? { width: `${val}%` } : { width: 0 }}
+        transition={{ duration: 1.1, delay, ease: EASE }}
         style={{
           height: "100%",
           background: `linear-gradient(90deg, ${color}77, ${color})`,
@@ -353,21 +357,18 @@ function AmbientBg() {
   const { T } = useTheme();
   return (
     <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0, overflow: "hidden" }}>
-      {/* Top-left gold orb */}
       <div style={{
         position: "absolute", top: "-15%", left: "-8%",
         width: "55vw", height: "55vw",
         background: "radial-gradient(circle, rgba(201,168,76,0.07) 0%, transparent 68%)",
         borderRadius: "50%",
       }} />
-      {/* Bottom-right warm gold orb */}
       <div style={{
         position: "absolute", bottom: "-12%", right: "-8%",
         width: "60vw", height: "60vw",
         background: "radial-gradient(circle, rgba(201,168,76,0.045) 0%, transparent 68%)",
         borderRadius: "50%",
       }} />
-      {/* Center green accent */}
       <div style={{
         position: "absolute", top: "40%", left: "50%",
         width: "38vw", height: "38vw",
@@ -375,7 +376,6 @@ function AmbientBg() {
         borderRadius: "50%",
         transform: "translate(-50%,-50%)",
       }} />
-      {/* Gold grid */}
       <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0.018 }}>
         <defs>
           <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
@@ -384,7 +384,6 @@ function AmbientBg() {
         </defs>
         <rect width="100%" height="100%" fill="url(#grid)" />
       </svg>
-      {/* Diagonal grain overlay */}
       <div style={{
         position: "absolute", inset: 0,
         backgroundImage: "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E\")",
@@ -399,40 +398,70 @@ function AmbientBg() {
 function KPISection() {
   const { T } = useTheme();
   const w = useWindowWidth();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.1 });
   const cols = w < 480 ? "1fr 1fr" : w < 700 ? "repeat(3, 1fr)" : "repeat(auto-fit, minmax(150px, 1fr))";
   return (
-    <div style={{ display: "grid", gridTemplateColumns: cols, gap: 10 }}>
+    <div ref={ref} style={{ display: "grid", gridTemplateColumns: cols, gap: 10 }}>
       {getKpiCards(T).map((k, i) => (
-        <Card key={k.label} glowColor={k.color} delay={i * 0.06}>
-          <div style={{ padding: "20px 20px 18px", position: "relative" }}>
-            {/* Corner accent glow */}
+        <motion.div
+          key={k.label}
+          initial={{ opacity: 0, y: 20 }}
+          animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
+          transition={{ duration: 0.5, delay: Math.min(i * 0.07, 0.35), ease: EASE }}
+        >
+          <motion.div
+            whileHover={{
+              y: -2,
+              boxShadow: `${T.shadowLg}, 0 0 40px ${k.color}33`,
+              borderColor: "rgba(201,168,76,0.3)",
+            }}
+            transition={{ duration: 0.25, ease: EASE }}
+            style={{
+              background: T.glass,
+              backdropFilter: "blur(24px) saturate(1.5)",
+              WebkitBackdropFilter: "blur(24px) saturate(1.5)",
+              border: `1px solid ${T.border}`,
+              borderRadius: 18,
+              overflow: "hidden",
+              boxShadow: T.shadowMd,
+              position: "relative",
+            }}
+          >
             <div style={{
-              position: "absolute", top: 0, right: 0, width: 80, height: 80,
-              background: `radial-gradient(circle at top right, ${k.color}1a, transparent 70%)`,
-              borderRadius: "0 18px 0 0", pointerEvents: "none",
+              position: "absolute", top: 0, left: "10%", right: "10%", height: 1,
+              background: "linear-gradient(90deg, transparent, rgba(201,168,76,0.22), transparent)",
+              pointerEvents: "none",
             }} />
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
+            <div style={{ padding: "20px 20px 18px", position: "relative" }}>
               <div style={{
-                width: 32, height: 32, borderRadius: 10,
-                background: `${k.color}18`,
-                border: `1px solid ${k.color}38`,
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 15, color: k.color,
-                boxShadow: `0 0 16px ${k.color}22`,
-              }}>
-                {k.icon}
+                position: "absolute", top: 0, right: 0, width: 80, height: 80,
+                background: `radial-gradient(circle at top right, ${k.color}1a, transparent 70%)`,
+                borderRadius: "0 18px 0 0", pointerEvents: "none",
+              }} />
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
+                <div style={{
+                  width: 32, height: 32, borderRadius: 10,
+                  background: `${k.color}18`,
+                  border: `1px solid ${k.color}38`,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: 15, color: k.color,
+                  boxShadow: `0 0 16px ${k.color}22`,
+                }}>
+                  {k.icon}
+                </div>
+                <Chip val={k.trend} />
               </div>
-              <Chip val={k.trend} />
+              <div style={{
+                fontSize: 26, fontWeight: 800, color: T.white,
+                letterSpacing: "-0.04em", lineHeight: 1, marginBottom: 6,
+                fontFamily: "'DM Serif Display', Georgia, serif",
+              }}>{k.display}</div>
+              <div style={{ fontSize: 11, fontWeight: 600, color: T.mid, marginBottom: 3, letterSpacing: "0.03em" }}>{k.label}</div>
+              <div style={{ fontSize: 10, color: T.dim, fontFamily: "'DM Mono', monospace" }}>{k.sub}</div>
             </div>
-            <div style={{
-              fontSize: 26, fontWeight: 800, color: T.white,
-              letterSpacing: "-0.04em", lineHeight: 1, marginBottom: 6,
-              fontFamily: "'DM Serif Display', Georgia, serif",
-            }}>{k.display}</div>
-            <div style={{ fontSize: 11, fontWeight: 600, color: T.mid, marginBottom: 3, letterSpacing: "0.03em" }}>{k.label}</div>
-            <div style={{ fontSize: 10, color: T.dim, fontFamily: "'DM Mono', monospace" }}>{k.sub}</div>
-          </div>
-        </Card>
+          </motion.div>
+        </motion.div>
       ))}
     </div>
   );
@@ -441,29 +470,54 @@ function KPISection() {
 // ─── REVENUE SECTION ──────────────────────────────────────────
 function RevenueSection() {
   const { T } = useTheme();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.2 });
   return (
-    <Card delay={0.07} glowColor={T.violet}>
-      <div style={{ padding: "24px 24px 12px" }}>
+    <Card delay={0} glowColor={T.violet}>
+      <div ref={ref} style={{ padding: "24px 24px 12px" }}>
         <SH title="Revenue Overview" sub="Nov 2024 – Apr 2025" action="Full Report" accent={T.violet} />
         <div style={{ display: "flex", gap: 10, marginBottom: 20, flexWrap: "wrap" }}>
           {[
-            { label: "Revenue",  val: "$4.82M", color: T.violet  },
-            { label: "Expenses", val: "$2.56M", color: T.blue    },
-            { label: "Profit",   val: "$2.26M", color: T.emerald },
-          ].map(m => (
-            <div key={m.label} style={{
-              padding: "10px 16px",
-              background: `${m.color}0e`,
-              borderRadius: 12,
-              border: `1px solid ${m.color}28`,
-            }}>
-              <div style={{ fontSize: 10, color: T.dim, marginBottom: 4, fontFamily: "'DM Mono', monospace", letterSpacing: "0.06em", textTransform: "uppercase" }}>{m.label}</div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: m.color, fontFamily: "'DM Serif Display', Georgia, serif" }}>{m.val}</div>
+            { label: "Revenue",  value: 4820000, color: T.violet  },
+            { label: "Expenses", value: 2560000, color: T.blue    },
+            { label: "Profit",   value: 2260000, color: T.emerald },
+          ].map((m) => (
+            <div
+              key={m.label}
+              style={{
+                padding: "10px 16px",
+                background: `${m.color}0e`,
+                borderRadius: 12,
+                border: `1px solid ${m.color}28`,
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 10,
+                  color: T.dim,
+                  marginBottom: 4,
+                  fontFamily: "'DM Mono', monospace",
+                  letterSpacing: "0.06em",
+                  textTransform: "uppercase",
+                }}
+              >
+                {m.label}
+              </div>
+              <div
+                style={{
+                  fontSize: 16,
+                  fontWeight: 800,
+                  color: m.color,
+                  fontFamily: "'DM Serif Display', Georgia, serif",
+                }}
+              >
+                <AnimatedNumber value={m.value} format="currency" />
+              </div>
             </div>
           ))}
         </div>
         <ResponsiveContainer width="100%" height={220}>
-          <AreaChart data={REVENUE_DATA} margin={{ top: 10, right: 4, left: -20, bottom: 0 }}>
+          <AreaChart key={isInView ? "visible" : "hidden"} data={REVENUE_DATA} margin={{ top: 10, right: 4, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="gR" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%"  stopColor={T.violet}  stopOpacity={0.35} />
@@ -482,9 +536,9 @@ function RevenueSection() {
             <XAxis dataKey="m" tick={{ fill: T.dim, fontSize: 11, fontFamily: "'DM Mono', monospace" }} axisLine={false} tickLine={false} />
             <YAxis tick={{ fill: T.dim, fontSize: 10, fontFamily: "'DM Mono', monospace" }} axisLine={false} tickLine={false} tickFormatter={v => `$${v}K`} />
             <Tooltip content={<TTip />} />
-            <Area type="monotone" dataKey="rev" name="Revenue"  stroke={T.violet}  strokeWidth={2}   fill="url(#gR)" dot={false} activeDot={{ r: 5, fill: T.violet,  stroke: T.bg, strokeWidth: 2 }} />
-            <Area type="monotone" dataKey="exp" name="Expenses" stroke={T.blue}    strokeWidth={1.5} fill="url(#gE)" dot={false} activeDot={{ r: 4, fill: T.blue,    stroke: T.bg, strokeWidth: 2 }} />
-            <Area type="monotone" dataKey="pro" name="Profit"   stroke={T.emerald} strokeWidth={2}   fill="url(#gP)" dot={false} activeDot={{ r: 5, fill: T.emerald, stroke: T.bg, strokeWidth: 2 }} />
+            <Area type="monotone" dataKey="rev" name="Revenue"  stroke={T.violet}  strokeWidth={2}   fill="url(#gR)" dot={false} activeDot={{ r: 5, fill: T.violet,  stroke: T.bg, strokeWidth: 2 }} isAnimationActive={isInView} animationDuration={1200} animationEasing="ease-out" />
+            <Area type="monotone" dataKey="exp" name="Expenses" stroke={T.blue}    strokeWidth={1.5} fill="url(#gE)" dot={false} activeDot={{ r: 4, fill: T.blue,    stroke: T.bg, strokeWidth: 2 }} isAnimationActive={isInView} animationDuration={1400} animationEasing="ease-out" />
+            <Area type="monotone" dataKey="pro" name="Profit"   stroke={T.emerald} strokeWidth={2}   fill="url(#gP)" dot={false} activeDot={{ r: 5, fill: T.emerald, stroke: T.bg, strokeWidth: 2 }} isAnimationActive={isInView} animationDuration={1600} animationEasing="ease-out" />
           </AreaChart>
         </ResponsiveContainer>
       </div>
@@ -496,16 +550,19 @@ function RevenueSection() {
 function InventorySection() {
   const { T } = useTheme();
   const [ai, setAi] = useState(null);
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.2 });
   return (
-    <Card delay={0.1} glowColor={T.violet}>
-      <div style={{ padding: "24px" }}>
+    <Card delay={0} glowColor={T.violet}>
+      <div ref={ref} style={{ padding: "24px" }}>
         <SH title="Inventory Mix" sub="By category" accent={T.violet} />
         <ResponsiveContainer width="100%" height={180}>
-          <PieChart>
+          <PieChart key={isInView ? "visible" : "hidden"}>
             <Pie
               data={getInventoryData(T)} cx="50%" cy="50%"
               innerRadius={54} outerRadius={78} paddingAngle={4} dataKey="value"
               onMouseEnter={(_, i) => setAi(i)} onMouseLeave={() => setAi(null)}
+              isAnimationActive={isInView} animationDuration={1000}
             >
               {getInventoryData(T).map((d, i) => (
                 <Cell
@@ -541,11 +598,13 @@ function InventorySection() {
 function ListingsTable() {
   const { T } = useTheme();
   const [hovered, setHovered] = useState(null);
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.1 });
   return (
-    <Card delay={0.12} glowColor={T.violet}>
+    <Card delay={0} glowColor={T.violet}>
       <div style={{ padding: "24px", overflowX: "auto" }}>
         <SH title="Active Listings" sub="Premium inventory — live market" action="View All" accent={T.violet} />
-        <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: "0 4px", minWidth: 580 }}>
+        <table ref={ref} style={{ width: "100%", borderCollapse: "separate", borderSpacing: "0 4px", minWidth: 580 }}>
           <thead>
             <tr>
               {["Vehicle", "Price", "Views", "Inquiries", "Status", "Days"].map(col => (
@@ -562,11 +621,12 @@ function ListingsTable() {
             {LISTINGS.map((l, i) => (
               <motion.tr
                 key={l.id}
+                initial={{ opacity: 0, x: -8 }}
+                animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: -8 }}
+                transition={{ duration: 0.3, delay: i * 0.04, ease: EASE }}
                 onMouseEnter={() => setHovered(i)}
                 onMouseLeave={() => setHovered(null)}
-                animate={{ background: hovered === i ? "rgba(201,168,76,0.04)" : "transparent" }}
-                transition={{ duration: 0.15 }}
-                style={{ cursor: "pointer" }}
+                style={{ cursor: "pointer", background: hovered === i ? "rgba(201,168,76,0.04)" : "transparent" }}
               >
                 <td style={{ padding: "11px 14px 11px 8px", borderRadius: "10px 0 0 10px" }}>
                   <div style={{ fontSize: 12, fontWeight: 600, color: T.hi }}>{l.v}</div>
@@ -589,9 +649,11 @@ function ListingsTable() {
 // ─── INQUIRIES ────────────────────────────────────────────────
 function InquiriesSection() {
   const { T } = useTheme();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.2 });
   return (
-    <Card delay={0.14} glowColor={T.blue}>
-      <div style={{ padding: "24px 24px 12px" }}>
+    <Card delay={0} glowColor={T.blue}>
+      <div ref={ref} style={{ padding: "24px 24px 12px" }}>
         <SH title="Daily Inquiries" sub="This week" accent={T.blue} />
         <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
           {[
@@ -610,7 +672,7 @@ function InquiriesSection() {
           ))}
         </div>
         <ResponsiveContainer width="100%" height={200}>
-          <BarChart data={INQUIRY_DATA} margin={{ top: 5, right: 4, left: -22, bottom: 0 }} barGap={3}>
+          <BarChart key={isInView ? "visible" : "hidden"} data={INQUIRY_DATA} margin={{ top: 5, right: 4, left: -22, bottom: 0 }} barGap={3}>
             <defs>
               <linearGradient id="bInq" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%"   stopColor={T.violet} stopOpacity={0.9} />
@@ -625,8 +687,8 @@ function InquiriesSection() {
             <XAxis dataKey="d" tick={{ fill: T.dim, fontSize: 11, fontFamily: "'DM Mono', monospace" }} axisLine={false} tickLine={false} />
             <YAxis tick={{ fill: T.dim, fontSize: 10, fontFamily: "'DM Mono', monospace" }} axisLine={false} tickLine={false} />
             <Tooltip content={<TTip />} />
-            <Bar dataKey="inq" name="Inquiries" fill="url(#bInq)" radius={[6, 6, 0, 0]} />
-            <Bar dataKey="res" name="Responses" fill="url(#bRes)" radius={[6, 6, 0, 0]} />
+            <Bar dataKey="inq" name="Inquiries" fill="url(#bInq)" radius={[6, 6, 0, 0]} isAnimationActive={isInView} animationDuration={1000} />
+            <Bar dataKey="res" name="Responses" fill="url(#bRes)" radius={[6, 6, 0, 0]} isAnimationActive={isInView} animationDuration={1000} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -637,13 +699,20 @@ function InquiriesSection() {
 // ─── TOP VEHICLES ─────────────────────────────────────────────
 function TopVehicles() {
   const { T } = useTheme();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.1 });
   return (
-    <Card delay={0.16} glowColor={T.gold}>
-      <div style={{ padding: "24px" }}>
+    <Card delay={0} glowColor={T.gold}>
+      <div ref={ref} style={{ padding: "24px" }}>
         <SH title="Top Performing" sub="By engagement score" accent={T.gold} />
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           {getTopVehicles(T).map((v, i) => (
-            <div key={v.name}>
+            <motion.div
+              key={v.name}
+              initial={{ opacity: 0, x: -12 }}
+              animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: -12 }}
+              transition={{ duration: 0.35, delay: i * 0.06, ease: EASE }}
+            >
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <div style={{
@@ -667,7 +736,7 @@ function TopVehicles() {
                 </div>
               </div>
               <PBar val={v.score} color={v.color} delay={i * 0.1} />
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>
@@ -678,9 +747,11 @@ function TopVehicles() {
 // ─── ACTIVITY FEED ────────────────────────────────────────────
 function ActivityFeed() {
   const { T } = useTheme();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.1 });
   return (
-    <Card delay={0.18} glowColor={T.violet}>
-      <div style={{ padding: "24px" }}>
+    <Card delay={0} glowColor={T.violet}>
+      <div ref={ref} style={{ padding: "24px" }}>
         <SH title="Activity Feed" sub="Live dealership events" accent={T.violet} />
         <div style={{ display: "flex", flexDirection: "column" }}>
           {getActivity(T).map((a, i) => {
@@ -688,8 +759,10 @@ function ActivityFeed() {
             return (
               <motion.div
                 key={i}
+                initial={{ opacity: 0, x: -10 }}
+                animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: -10 }}
+                transition={{ duration: 0.3, delay: i * 0.05, ease: EASE }}
                 whileHover={{ x: 4 }}
-                transition={{ duration: 0.18, ease: EASE }}
                 style={{
                   display: "flex", gap: 11, alignItems: "flex-start",
                   padding: "10px 8px", borderRadius: 10,
@@ -724,13 +797,21 @@ function ActivityFeed() {
 // ─── SCHEDULE ─────────────────────────────────────────────────
 function SchedulePanel() {
   const { T } = useTheme();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.1 });
   return (
-    <Card delay={0.2} glowColor={T.emerald}>
-      <div style={{ padding: "24px" }}>
+    <Card delay={0} glowColor={T.emerald}>
+      <div ref={ref} style={{ padding: "24px" }}>
         <SH title="Today's Schedule" sub="May 10, 2025" accent={T.emerald} />
         <div style={{ display: "flex", flexDirection: "column" }}>
           {getSchedule(T).map((s, i) => (
-            <div key={i} style={{ display: "flex", gap: 12, position: "relative", paddingBottom: i < getSchedule(T).length - 1 ? 18 : 0 }}>
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 10 }}
+              animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
+              transition={{ duration: 0.3, delay: i * 0.07, ease: EASE }}
+              style={{ display: "flex", gap: 12, position: "relative", paddingBottom: i < getSchedule(T).length - 1 ? 18 : 0 }}
+            >
               {i < getSchedule(T).length - 1 && (
                 <div style={{ position: "absolute", left: 19, top: 46, bottom: 0, width: 1, background: `linear-gradient(180deg, ${s.color}44, transparent)` }} />
               )}
@@ -754,7 +835,7 @@ function SchedulePanel() {
                 <div style={{ fontSize: 12, fontWeight: 600, color: T.mid }}>{s.client}</div>
                 <div style={{ fontSize: 10, color: T.dim }}>{s.vehicle}</div>
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>
@@ -765,19 +846,26 @@ function SchedulePanel() {
 // ─── FLEET HEALTH ─────────────────────────────────────────────
 function FleetHealth() {
   const { T } = useTheme();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.1 });
   return (
-    <Card delay={0.22} glowColor={T.gold}>
-      <div style={{ padding: "24px" }}>
+    <Card delay={0} glowColor={T.gold}>
+      <div ref={ref} style={{ padding: "24px" }}>
         <SH title="Business Metrics" sub="Dealership health scores" accent={T.gold} />
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           {getHealthMetrics(T).map((m, i) => (
-            <div key={m.label}>
+            <motion.div
+              key={m.label}
+              initial={{ opacity: 0, x: -8 }}
+              animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: -8 }}
+              transition={{ duration: 0.3, delay: i * 0.08, ease: EASE }}
+            >
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 9 }}>
                 <span style={{ fontSize: 12, color: T.mid }}>{m.label}</span>
                 <span style={{ fontSize: 13, fontWeight: 800, color: m.color, fontFamily: "'DM Mono', monospace" }}>{m.val}%</span>
               </div>
               <PBar val={m.val} color={m.color} delay={i * 0.1} height={4} />
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>
@@ -788,9 +876,11 @@ function FleetHealth() {
 // ─── ROUTE DELIVERY ───────────────────────────────────────────
 function RouteDelivery() {
   const { T } = useTheme();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.2 });
   return (
-    <Card delay={0.24} glowColor={T.emerald}>
-      <div style={{ padding: "24px" }}>
+    <Card delay={0} glowColor={T.emerald}>
+      <div ref={ref} style={{ padding: "24px" }}>
         <SH title="Route Overview" sub="Live delivery tracking" accent={T.emerald} />
         <div style={{ position: "relative", height: 100, marginBottom: 16 }}>
           <svg viewBox="0 0 300 100" style={{ width: "100%", height: "100%" }}>
@@ -807,7 +897,7 @@ function RouteDelivery() {
               d="M20 78 Q80 28 140 55 Q200 85 260 38"
               stroke="url(#routeLine)" strokeWidth={1.5} fill="none"
               initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
+              animate={isInView ? { pathLength: 1 } : { pathLength: 0 }}
               transition={{ duration: 2, ease: EASE_OUT }}
             />
             {[[20, 78, "Depot", T.emerald], [140, 55, "Transit", T.gold], [260, 38, "Dest.", T.violet]].map(([cx, cy, lbl, clr]) => (
@@ -836,7 +926,7 @@ function RouteDelivery() {
                 <div style={{ width: 48, height: 4, background: "rgba(255,255,255,0.06)", borderRadius: 99, overflow: "hidden" }}>
                   <motion.div
                     initial={{ width: 0 }}
-                    animate={{ width: `${d.prog}%` }}
+                    animate={isInView ? { width: `${d.prog}%` } : { width: 0 }}
                     transition={{ duration: 1.2, delay: i * 0.15, ease: EASE }}
                     style={{
                       height: "100%",
@@ -859,16 +949,21 @@ function RouteDelivery() {
 // ─── QUICK ACTIONS ────────────────────────────────────────────
 function QuickActions() {
   const { T } = useTheme();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.1 });
   return (
-    <Card delay={0.26} glowColor={T.violet}>
-      <div style={{ padding: "24px" }}>
+    <Card delay={0} glowColor={T.violet}>
+      <div ref={ref} style={{ padding: "24px" }}>
         <SH title="Quick Actions" accent={T.violet} />
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 9 }}>
-          {getQuick(T).map(a => {
+          {getQuick(T).map((a, i) => {
             const Icon = a.icon;
             return (
               <motion.button
                 key={a.label}
+                initial={{ opacity: 0, scale: 0.94 }}
+                animate={isInView ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.94 }}
+                transition={{ duration: 0.28, delay: i * 0.05, ease: EASE }}
                 whileHover={{
                   background: `${a.color}14`,
                   borderColor: `${a.color}44`,
@@ -876,7 +971,6 @@ function QuickActions() {
                   boxShadow: `0 8px 24px ${a.color}22`,
                 }}
                 whileTap={{ scale: 0.96 }}
-                transition={{ duration: 0.2, ease: EASE }}
                 style={{
                   display: "flex", alignItems: "center", gap: 9,
                   padding: "12px 14px",
@@ -907,13 +1001,20 @@ function QuickActions() {
 // ─── MARKET TRENDS ────────────────────────────────────────────
 function MarketTrends() {
   const { T } = useTheme();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.1 });
   return (
-    <Card delay={0.28} glowColor={T.blue}>
-      <div style={{ padding: "24px" }}>
+    <Card delay={0} glowColor={T.blue}>
+      <div ref={ref} style={{ padding: "24px" }}>
         <SH title="Market Trends" sub="Most searched brands" accent={T.blue} />
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           {getMarket(T).map((m, i) => (
-            <div key={m.brand}>
+            <motion.div
+              key={m.brand}
+              initial={{ opacity: 0, y: 8 }}
+              animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
+              transition={{ duration: 0.3, delay: i * 0.06, ease: EASE }}
+            >
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 7 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
                   <div style={{ width: 7, height: 7, borderRadius: 2, background: m.color, flexShrink: 0, boxShadow: `0 0 6px ${m.color}88` }} />
@@ -929,7 +1030,7 @@ function MarketTrends() {
                 </span>
               </div>
               <PBar val={m.bar} color={m.color} delay={i * 0.08} height={4} />
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>
@@ -941,9 +1042,11 @@ function MarketTrends() {
 function CustomerSatisfaction() {
   const { T } = useTheme();
   const STAR_W = { 5: 86, 4: 9, 3: 3, 2: 1, 1: 1 };
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.1 });
   return (
-    <Card delay={0.3} glowColor={T.gold}>
-      <div style={{ padding: "24px" }}>
+    <Card delay={0} glowColor={T.gold}>
+      <div ref={ref} style={{ padding: "24px" }}>
         <SH title="Customer Satisfaction" sub="Overall rating & recent reviews" accent={T.gold} />
         <div style={{
           display: "flex", alignItems: "center", gap: 22,
@@ -968,12 +1071,17 @@ function CustomerSatisfaction() {
               <div key={s} style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 5 }}>
                 <span style={{ fontSize: 9, color: T.dim, width: 8, textAlign: "right", fontFamily: "'DM Mono', monospace" }}>{s}</span>
                 <div style={{ flex: 1, height: 5, background: "rgba(255,255,255,0.04)", borderRadius: 99, overflow: "hidden" }}>
-                  <div style={{
-                    height: "100%", width: `${STAR_W[s]}%`,
-                    background: `linear-gradient(90deg, ${T.violet}88, ${T.gold})`,
-                    borderRadius: 99,
-                    boxShadow: `0 0 8px ${T.gold}44`,
-                  }} />
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={isInView ? { width: `${STAR_W[s]}%` } : { width: 0 }}
+                    transition={{ duration: 0.9, delay: (5 - s) * 0.08, ease: EASE }}
+                    style={{
+                      height: "100%",
+                      background: `linear-gradient(90deg, ${T.violet}88, ${T.gold})`,
+                      borderRadius: 99,
+                      boxShadow: `0 0 8px ${T.gold}44`,
+                    }}
+                  />
                 </div>
                 <span style={{ fontSize: 9, color: T.dim, width: 28, fontFamily: "'DM Mono', monospace" }}>{STAR_W[s]}%</span>
               </div>
@@ -1005,16 +1113,20 @@ function CustomerSatisfaction() {
 // ─── RECENT SALES ─────────────────────────────────────────────
 function RecentSales() {
   const { T } = useTheme();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.1 });
   return (
-    <Card delay={0.32} glowColor={T.violet}>
-      <div style={{ padding: "24px" }}>
+    <Card delay={0} glowColor={T.violet}>
+      <div ref={ref} style={{ padding: "24px" }}>
         <SH title="Recent Sales" sub="Latest closed deals" accent={T.violet} />
         <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
           {getSales(T).map((s, i) => (
             <motion.div
               key={i}
+              initial={{ opacity: 0, y: 10 }}
+              animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
+              transition={{ duration: 0.3, delay: i * 0.07, ease: EASE }}
               whileHover={{ borderColor: `${s.color}44`, x: 2 }}
-              transition={{ duration: 0.2 }}
               style={{
                 display: "flex", alignItems: "center", justifyContent: "space-between",
                 padding: "12px 14px",
@@ -1046,18 +1158,26 @@ function RecentSales() {
 // ─── DEALER PERFORMANCE ───────────────────────────────────────
 function DealerPerformance() {
   const { T } = useTheme();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.1 });
   return (
-    <Card delay={0.34} glowColor={T.violet}>
-      <div style={{ padding: "24px" }}>
+    <Card delay={0} glowColor={T.violet}>
+      <div ref={ref} style={{ padding: "24px" }}>
         <SH title="Dealership Performance" sub="Month to date" accent={T.violet} />
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          {getDealer(T).map(m => (
-            <div key={m.label} style={{
-              padding: "14px",
-              background: `${m.color}08`,
-              borderRadius: 12,
-              border: `1px solid ${m.color}22`,
-            }}>
+          {getDealer(T).map((m, i) => (
+            <motion.div
+              key={m.label}
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={isInView ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.35, delay: i * 0.06, ease: EASE }}
+              style={{
+                padding: "14px",
+                background: `${m.color}08`,
+                borderRadius: 12,
+                border: `1px solid ${m.color}22`,
+              }}
+            >
               <div style={{ fontSize: 9, color: T.dim, marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.12em", fontFamily: "'DM Mono', monospace" }}>{m.label}</div>
               <div style={{
                 fontSize: 22, fontWeight: 800, color: m.color,
@@ -1066,7 +1186,7 @@ function DealerPerformance() {
                 textShadow: `0 0 20px ${m.color}44`,
               }}>{m.val}</div>
               <div style={{ fontSize: 10, color: T.mid, marginTop: 5, fontWeight: 600, fontFamily: "'DM Mono', monospace" }}>{m.change} this month</div>
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>

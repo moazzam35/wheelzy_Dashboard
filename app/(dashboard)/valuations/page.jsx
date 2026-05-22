@@ -1,6 +1,6 @@
 "use client";
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence, useInView } from "framer-motion";
 import { useTheme } from "../../lib/ThemeContext";
 import {
   TrendingUp, TrendingDown, Car, Gauge, Calendar, MapPin,
@@ -286,6 +286,12 @@ function ResultCard({ isMobile }) {
 export default function VehicleValuation() {
   const { T } = useTheme();
   const { isMobile, isTablet } = useBreakpoint();
+  const chartsRef = useRef(null);
+  const chartsInView = useInView(chartsRef, { once: true, amount: 0.15 });
+
+  const conditionChartRef = useRef(null);
+  const conditionInView = useInView(conditionChartRef, { once: true, amount: 0.15 });
+
   const [form, setForm] = useState({
     brand: "", model: "", year: "", mileage: "",
     condition: "Good", fuel: "", transmission: "", location: ""
@@ -443,11 +449,11 @@ export default function VehicleValuation() {
           </AnimatePresence>
 
           {/* Charts */}
-          <div style={{ display: "grid",
+          <div ref={chartsRef} style={{ display: "grid",
             gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: isMobile ? 12 : 14 }}>
             <ChartCard title="Market Trend — 12 Months" height={isMobile ? 165 : 190}>
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={TREND_DATA} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+                <AreaChart key={chartsInView ? "visible" : "hidden"} data={TREND_DATA} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
                   <defs>
                     <linearGradient id="blueGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%"  stopColor={T.blue} stopOpacity={0.22} />
@@ -461,41 +467,46 @@ export default function VehicleValuation() {
                     tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} />
                   <Tooltip content={<ChartTooltip />} />
                   <Area type="monotone" dataKey="value" stroke={T.blue} strokeWidth={2}
-                    fill="url(#blueGrad)" dot={false} activeDot={{ r: 4, fill: T.blue }} />
+                    fill="url(#blueGrad)" dot={false} activeDot={{ r: 4, fill: T.blue }}
+                    isAnimationActive={chartsInView} animationDuration={1000} />
                 </AreaChart>
               </ResponsiveContainer>
             </ChartCard>
 
             <ChartCard title="Price Distribution" height={isMobile ? 165 : 190}>
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={DIST_DATA} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+                <BarChart key={chartsInView ? "visible" : "hidden"} data={DIST_DATA} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke={T.borderDim} vertical={false} />
                   <XAxis dataKey="range" tick={getAxisStyle(T)} axisLine={false} tickLine={false} />
                   <YAxis tick={getAxisStyle(T)} axisLine={false} tickLine={false} />
                   <Tooltip content={<ChartTooltip prefix="" />}
                     cursor={{ fill: "rgba(255,255,255,0.04)" }} />
-                  <Bar dataKey="count" fill={T.violet} radius={[4, 4, 0, 0]} maxBarSize={32} />
+                  <Bar dataKey="count" fill={T.violet} radius={[4, 4, 0, 0]} maxBarSize={32}
+                    isAnimationActive={chartsInView} animationDuration={1000} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
           </div>
 
-          <ChartCard title="Value by Condition" height={isMobile ? 148 : 158}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={CONDITION_DATA} layout="vertical"
-                margin={{ top: 0, right: 12, left: 8, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={T.borderDim} horizontal={false} />
-                <XAxis type="number" tick={getAxisStyle(T)} axisLine={false} tickLine={false}
-                  tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} />
-                <YAxis type="category" dataKey="condition" tick={getAxisStyle(T)}
-                  axisLine={false} tickLine={false} width={58} />
-                <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
-                <ReferenceLine x={24800} stroke={T.gold} strokeDasharray="4 3" strokeWidth={1.5}
-                  label={{ value: "Yours", fill: T.gold, fontSize: 10, position: "insideTopRight" }} />
-                <Bar dataKey="value" fill={T.blue} radius={[0, 4, 4, 0]} maxBarSize={18} />
-              </BarChart>
-            </ResponsiveContainer>
-          </ChartCard>
+          <div ref={conditionChartRef}>
+            <ChartCard title="Value by Condition" height={isMobile ? 148 : 158}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart key={conditionInView ? "visible" : "hidden"} data={CONDITION_DATA} layout="vertical"
+                  margin={{ top: 0, right: 12, left: 8, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={T.borderDim} horizontal={false} />
+                  <XAxis type="number" tick={getAxisStyle(T)} axisLine={false} tickLine={false}
+                    tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} />
+                  <YAxis type="category" dataKey="condition" tick={getAxisStyle(T)}
+                    axisLine={false} tickLine={false} width={58} />
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+                  <ReferenceLine x={24800} stroke={T.gold} strokeDasharray="4 3" strokeWidth={1.5}
+                    label={{ value: "Yours", fill: T.gold, fontSize: 10, position: "insideTopRight" }} />
+                  <Bar dataKey="value" fill={T.blue} radius={[0, 4, 4, 0]} maxBarSize={18}
+                    isAnimationActive={conditionInView} animationDuration={1000} />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartCard>
+          </div>
         </div>
       </div>
 

@@ -2,6 +2,9 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../lib/ThemeContext";
+import { Reveal, StaggerList, StaggerItem, AnimatedProgressBar } from "../../components/motion";
+import { modalVariant, scaleIn, drawerRight, fadeUp as fadeUpVariant, staggerList } from "../../lib/animations/variants";
+import { spring } from "../../lib/animations/transitions";
 import {
   Users, Plus, Upload, Search, ChevronDown, X, Check,
   Star, MapPin, Phone, Mail, Briefcase, Clock, Car,
@@ -160,10 +163,12 @@ const TASK_POOL = [
 ];
 
 // ─── UTILS ────────────────────────────────────────────────────────────────────
+// Kept for backward compat with any remaining spread usage during migration.
+// New code should use <Reveal delay={x}> or <StaggerList> instead.
 const fadeUp = (delay = 0) => ({
-  initial:    { opacity: 0, y: 14 },
+  initial:    { opacity: 0, y: 12 },
   animate:    { opacity: 1, y: 0  },
-  transition: { duration: 0.38, ease: [0.22, 1, 0.36, 1], delay },
+  transition: { duration: 0.32, ease: [0.22, 1, 0.36, 1], delay },
 });
 
 // ─── ATOMS ────────────────────────────────────────────────────────────────────

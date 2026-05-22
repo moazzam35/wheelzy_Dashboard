@@ -1174,7 +1174,7 @@ function Header({
               color: "#0d0d10",
             }}
           >
-            JD
+            MP
           </div>
           {!isMobile && (
             <span style={{ fontSize: 12, fontWeight: 600, color: T.text }}>
@@ -1376,7 +1376,7 @@ export default function WheelzyLayout({ children }) {
                   position: "fixed",
                   inset: 0,
                   background: "rgba(0,0,0,0.55)",
-                  zIndex: 19,
+                 zIndex: 9996,
                   backdropFilter: "blur(2px)",
                 }}
               />
@@ -1391,7 +1391,7 @@ export default function WheelzyLayout({ children }) {
               left: 0,
               bottom: 0,
               width: 260,
-              zIndex: 20,
+              zIndex: 9997,
             }}
           >
             <Sidebar
